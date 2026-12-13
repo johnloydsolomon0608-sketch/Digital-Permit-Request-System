@@ -12,6 +12,13 @@ function iso(offsetDays) {
   d.setUTCDate(d.getUTCDate() + offsetDays);
   return d.toISOString().slice(0, 10);
 }
+function manilaIso(offsetDays) {
+  const modifier = `${offsetDays >= 0 ? '+' : ''}${offsetDays} days`;
+
+  return db.prepare(
+    "SELECT date('now','+8 hours', ?) AS value"
+  ).get(modifier).value;
+}
 async function login(email, password) {
   const r = await request(app).post('/api/auth/login').send({ email, password });
   assert.equal(r.status, 200, 'login should succeed for ' + email);
@@ -275,18 +282,55 @@ test('scheduled expiration transitions overdue issued permits', async () => {
   assert.equal(notes.length, 1);
 });
 
-test('scheduled scan queues one reminder for permits ending within three days', async () => {
-  const u = db.prepare('SELECT id FROM users WHERE email=?').get('student@permit.local');
-  db.prepare(`INSERT INTO permits(reference_no,requester_id,permit_type,purpose,location,start_date,end_date,requirements_json,status)
-              VALUES('DPR-REM-1',?,'Test','purpose','location',?,?,'[]','Issued')`)
-    .run(u.id, iso(-1), iso(2));
-  db.prepare(`INSERT INTO permits(reference_no,requester_id,permit_type,purpose,location,start_date,end_date,requirements_json,status)
-              VALUES('DPR-REM-2',?,'Test','purpose','location',?,?,'[]','Issued')`)
-    .run(u.id, iso(-1), iso(10));
+test('scheduled scan creates reminders with correct remaining days', async () => {
+  const u = db.prepare(
+    'SELECT id FROM users WHERE email=?'
+  ).get('student@permit.local');
+
+  const insertPermit = db.prepare(`
+    INSERT INTO permits(
+      reference_no, requester_id, permit_type, purpose,
+      location, start_date, end_date, requirements_json, status
+    )
+    VALUES(?,?,'Test','purpose','location',?,?,'[]','Issued')
+  `);
+
+  const cases = [
+    ['DPR-REM-1', 1],
+    ['DPR-REM-2', 2],
+    ['DPR-REM-3', 3],
+    ['DPR-REM-4', 10]
+  ];
+
+  for (const [reference, days] of cases) {
+    insertPermit.run(
+      reference,
+      u.id,
+      manilaIso(-1),
+      manilaIso(days)
+    );
+  }
+
   const n = processReminderQueue();
-  assert.equal(n, 1);
-  const rem = db.prepare("SELECT * FROM notifications WHERE kind='expiry-reminder'").all();
-  assert.equal(rem.length, 1);
+  assert.equal(n, 3);
+
+  const rem = db.prepare(`
+    SELECT * FROM notifications
+    WHERE kind='expiry-reminder'
+    ORDER BY id ASC
+  `).all();
+
+  assert.equal(rem.length, 3);
+
+  assert.deepEqual(
+    rem.map((item) => item.message),
+    [
+      'Permit DPR-REM-1 expires in 1 day.',
+      'Permit DPR-REM-2 expires in 2 days.',
+      'Permit DPR-REM-3 expires in 3 days.'
+    ]
+  );
+
   const again = processReminderQueue();
   assert.equal(again, 0);
 });
