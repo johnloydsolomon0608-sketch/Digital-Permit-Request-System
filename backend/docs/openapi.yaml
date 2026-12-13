@@ -26,6 +26,7 @@ paths:
                 password: { type: string, format: password }
       responses:
         '200': { description: Access token and user profile }
+        '400': { description: Missing or malformed credentials }
         '401': { description: Invalid credentials }
   /api/auth/me:
     get:
@@ -40,55 +41,86 @@ paths:
       summary: List permits visible to the current role
       responses:
         '200': { description: Permit list }
+        '401': { description: Missing or invalid token }
     post:
       security: [{ bearerAuth: [] }]
       summary: Submit a permit request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [permitType, purpose, location, startDate, endDate]
+              properties:
+                permitType: { type: string, maxLength: 100 }
+                purpose: { type: string, maxLength: 1000 }
+                location: { type: string, maxLength: 200 }
+                startDate: { type: string, format: date }
+                endDate: { type: string, format: date }
+                requirements: { type: array, items: { type: string } }
       responses:
         '201': { description: Created permit }
         '400': { description: Validation error }
+        '401': { description: Missing or invalid token }
+        '403': { description: Role not allowed }
+  /api/permits/{id}:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Get a single permit
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200': { description: Permit details }
+        '400': { description: Invalid permit id }
+        '401': { description: Missing or invalid token }
+        '403': { description: Not authorized for this permit }
+        '404': { description: Permit not found }
   /api/permits/{id}/review:
     post:
       security: [{ bearerAuth: [] }]
-      summary: Reviewer decision
+      summary: Reviewer decision on a submitted request
       parameters:
         - in: path
           name: id
           required: true
-          schema: { type: integer }
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve_for_officer, revision_required, reject] }
+                notes: { type: string, maxLength: 1000 }
       responses:
         '200': { description: Review saved }
+        '400': { description: Unsupported decision or missing revision notes }
+        '401': { description: Missing or invalid token }
         '403': { description: Role not allowed }
-        '409': { description: Invalid workflow transition }
+        '404': { description: Permit not found }
+        '409': { description: Request is not in Submitted status }
   /api/permits/{id}/issue:
     post:
       security: [{ bearerAuth: [] }]
-      summary: Issue an approved permit
+      summary: Issue a permit cleared for approval
       parameters:
         - in: path
           name: id
           required: true
-          schema: { type: integer }
+          schema: { type: integer, minimum: 1 }
       responses:
         '200': { description: Permit issued }
+        '400': { description: End date is in the past }
+        '401': { description: Missing or invalid token }
+        '403': { description: Role not allowed }
+        '404': { description: Permit not found }
         '409': { description: Not ready for issuance }
-  /api/permits/{id}/use-status:
-    patch:
-      security: [{ bearerAuth: [] }]
-      summary: Update permit use status
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      responses:
-        '200': { description: Use status updated }
-components:
-  securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-
   /api/permits/{id}/resubmit:
     patch:
       security: [{ bearerAuth: [] }]
@@ -97,7 +129,67 @@ components:
         - in: path
           name: id
           required: true
-          schema: { type: integer }
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [purpose, location]
+              properties:
+                purpose: { type: string, maxLength: 1000 }
+                location: { type: string, maxLength: 200 }
       responses:
         '200': { description: Request resubmitted }
+        '400': { description: Purpose or location missing or invalid }
+        '401': { description: Missing or invalid token }
+        '403': { description: Not authorized for this permit }
+        '404': { description: Permit not found }
         '409': { description: Request is not awaiting revision }
+  /api/permits/{id}/use-status:
+    patch:
+      security: [{ bearerAuth: [] }]
+      summary: Update permit use status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [Not Yet Used, In Use, Completed, Suspended] }
+      responses:
+        '200': { description: Use status updated }
+        '400': { description: Invalid use status }
+        '401': { description: Missing or invalid token }
+        '403': { description: Role not allowed }
+        '404': { description: Permit not found }
+        '409': { description: Permit is not issued }
+  /api/notifications:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List notifications visible to the current role
+      responses:
+        '200': { description: Notification list }
+        '401': { description: Missing or invalid token }
+  /api/audit-logs:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List audit log entries (administrator/reviewer)
+      responses:
+        '200': { description: Audit log list }
+        '401': { description: Missing or invalid token }
+        '403': { description: Role not allowed }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

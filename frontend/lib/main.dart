@@ -18,33 +18,80 @@ class PermitApp extends StatelessWidget {
   );
 }
 
+class ApiException implements Exception {
+  final int? status;
+  final String message;
+  ApiException(this.status, this.message);
+  @override
+  String toString() => message;
+}
+
+Map<String, dynamic> parseResponse(http.Response r) {
+  dynamic decoded;
+  try {
+    decoded = jsonDecode(r.body);
+  } catch (_) {
+    throw ApiException(r.statusCode, 'Server returned an unexpected response.');
+  }
+  if (decoded is! Map<String, dynamic>) {
+    throw ApiException(r.statusCode, 'Server returned an unexpected response.');
+  }
+  if (r.statusCode >= 400) {
+    throw ApiException(r.statusCode, (decoded['error'] ?? 'Request failed').toString());
+  }
+  return decoded;
+}
+
+String messageFor(Object e) {
+  if (e is ApiException) {
+    if (e.status == null) return e.message;
+    if (e.status == 401) return 'Session expired or unauthorized. Please sign in again.';
+    if (e.status == 403) return 'You are not authorized to perform this action.';
+    if (e.status == 404) return 'Not found.';
+    if (e.status == 409) return 'This action is not allowed for the current permit state.';
+    if ((e.status ?? 0) >= 500) return 'Server error. Please try again.';
+    return e.message;
+  }
+  return e.toString();
+}
+
 class Api {
   static String? token;
   static Map<String,dynamic>? user;
   static Map<String,String> get headers => {'Content-Type':'application/json', if(token!=null) 'Authorization':'Bearer $token'};
-  static Future<Map<String,dynamic>> post(String path, Map<String,dynamic> body) async {
-    final r=await http.post(Uri.parse('$apiBase$path'),headers:headers,body:jsonEncode(body));
-    final data=jsonDecode(r.body) as Map<String,dynamic>;
-    if(r.statusCode>=400) throw Exception(data['error']??'Request failed');
-    return data;
+  static Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body) async {
+    try {
+      final r = await http.post(Uri.parse('$apiBase$path'), headers: headers, body: jsonEncode(body));
+      return parseResponse(r);
+    } catch (e) {
+      if (e is ApiException) throw e;
+      throw ApiException(null, 'Network error: unable to reach the API.');
+    }
   }
-  static Future<Map<String,dynamic>> get(String path) async {
-    final r=await http.get(Uri.parse('$apiBase$path'),headers:headers);
-    final data=jsonDecode(r.body) as Map<String,dynamic>;
-    if(r.statusCode>=400) throw Exception(data['error']??'Request failed');
-    return data;
+  static Future<Map<String, dynamic>> get(String path) async {
+    try {
+      final r = await http.get(Uri.parse('$apiBase$path'), headers: headers);
+      return parseResponse(r);
+    } catch (e) {
+      if (e is ApiException) throw e;
+      throw ApiException(null, 'Network error: unable to reach the API.');
+    }
   }
-  static Future<Map<String,dynamic>> patch(String path, Map<String,dynamic> body) async {
-    final r=await http.patch(Uri.parse('$apiBase$path'),headers:headers,body:jsonEncode(body));
-    final data=jsonDecode(r.body) as Map<String,dynamic>;
-    if(r.statusCode>=400) throw Exception(data['error']??'Request failed');
-    return data;
+  static Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body) async {
+    try {
+      final r = await http.patch(Uri.parse('$apiBase$path'), headers: headers, body: jsonEncode(body));
+      return parseResponse(r);
+    } catch (e) {
+      if (e is ApiException) throw e;
+      throw ApiException(null, 'Network error: unable to reach the API.');
+    }
   }
 }
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
-  @override State<LoginPage> createState()=>_LoginPageState();
+  @override
+  State<LoginPage> createState()=>_LoginPageState();
 }
 class _LoginPageState extends State<LoginPage> {
   final email=TextEditingController(text:'student@permit.local');
@@ -59,7 +106,7 @@ class _LoginPageState extends State<LoginPage> {
       final prefs=await SharedPreferences.getInstance();
       await prefs.setString('token',Api.token!);
       if(mounted) Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>const DashboardPage()));
-    } catch(e) { if(mounted) setState(()=>error=e.toString().replaceFirst('Exception: ','')); }
+    } catch(e) { if(mounted) setState(()=>error=e is ApiException ? e.message : messageFor(e)); }
     finally { if(mounted) setState(()=>busy=false); }
   }
   @override
@@ -73,20 +120,21 @@ class _LoginPageState extends State<LoginPage> {
           const SizedBox(height:6),
           const Text('Sign in to continue',textAlign:TextAlign.center),
           const SizedBox(height:24),
-          TextField(controller:email,decoration:const InputDecoration(labelText:'Email',prefixIcon:Icon(Icons.email_outlined),border:OutlineInputBorder())),
+          TextField(controller:email,decoration:const InputDecoration(labelText:'Email',prefixIcon:Icon(Icons.email_outlined),border:const OutlineInputBorder())),
           const SizedBox(height:14),
-          TextField(controller:password,obscureText:obscure,decoration:InputDecoration(labelText:'Password',prefixIcon:const Icon(Icons.lock_outline),suffixIcon:IconButton(icon:Icon(obscure?Icons.visibility:Icons.visibility_off),onPressed:()=>setState(()=>obscure=!obscure)),border:const OutlineInputBorder()),onSubmitted:(_)=>login()),
+         TextField(controller:password,obscureText:obscure,decoration:InputDecoration(labelText:'Password',prefixIcon:const Icon(Icons.lock_outline),suffixIcon:IconButton(icon:Icon(obscure?Icons.visibility:Icons.visibility_off),onPressed:()=>setState(()=>obscure=!obscure)),border:const OutlineInputBorder()),onSubmitted:(_)=>login()),
           if(error!=null) Padding(padding:const EdgeInsets.only(top:12),child:Text(error!,style:const TextStyle(color:Colors.red))),
           const SizedBox(height:20),
           FilledButton(onPressed:busy?null:login,child:Padding(padding:const EdgeInsets.all(12),child:Text(busy?'Signing in...':'Sign in'))),
           const SizedBox(height:12),
           const Text('Local demonstration only. Use controlled sample data.',textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:Colors.grey)),
-        ])))));
+          ]))))));
 }
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
-  @override State<DashboardPage> createState()=>_DashboardPageState();
+  @override
+  State<DashboardPage> createState()=>_DashboardPageState();
 }
 class _DashboardPageState extends State<DashboardPage> {
   List<dynamic> permits=[]; bool loading=true; String? error;
@@ -94,7 +142,7 @@ class _DashboardPageState extends State<DashboardPage> {
   Future<void> load() async {
     setState(() { loading=true; error=null; });
     try { final data=await Api.get('/api/permits'); permits=data['items'] as List<dynamic>; }
-    catch(e){error=e.toString().replaceFirst('Exception: ','');}
+    catch(e){error=messageFor(e);}
     finally {if(mounted)setState(()=>loading=false);}
   }
   @override void initState(){super.initState();load();}
@@ -103,9 +151,19 @@ class _DashboardPageState extends State<DashboardPage> {
     Api.token=null; Api.user=null;
     if(mounted)Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>const LoginPage()));
   }
-  Future<void> action(int id,String path,Map<String,dynamic> body) async {
+  Future<void> action(int id,String path,Map<String, dynamic> body) async {
     try {await Api.post('/api/permits/$id/$path',body); await load();}
-    catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
+    catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(messageFor(e))));}
+  }
+  Future<void> setUseStatus(int id, String status) async {
+    try {
+      await Api.patch('/api/permits/$id/use-status',{'status':status});
+      await load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(messageFor(e))));
+      }
+    }
   }
   @override
   Widget build(BuildContext context)=>Scaffold(
@@ -132,7 +190,7 @@ class _DashboardPageState extends State<DashboardPage> {
     ])),
   );
   Widget _metric(String label,String value,IconData icon)=>SizedBox(width:170,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon),Text(value,style:const TextStyle(fontSize:26,fontWeight:FontWeight.bold)),Text(label)]))));
-  Widget _permitCard(Map<String,dynamic> p) {
+  Widget _permitCard(Map<String, dynamic> p) {
     final id=p['id'] as int; final status=p['status']?.toString()??'';
     return Card(margin:const EdgeInsets.only(bottom:12),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[Expanded(child:Text('${p['reference_no']} · ${p['permit_type']}',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16))),Chip(label:Text(status))]),
@@ -141,16 +199,16 @@ class _DashboardPageState extends State<DashboardPage> {
       Text('Use status: ${p['use_status']}'),
       if(role=='requester' && status=='Revision Required')
         FilledButton.tonal(onPressed:()=>_resubmit(id,p),child:const Text('Resubmit revised request')),
-      if(role=='reviewer'||role=='admin') Wrap(spacing:8,children:[
+      if((role=='reviewer'||role=='admin')&&status=='Submitted') Wrap(spacing:8,children:[
         TextButton(onPressed:()=>action(id,'review',{'decision':'approve_for_officer','notes':'Requirements checked.'}),child:const Text('Clear for approval')),
         TextButton(onPressed:()=>_reviewRevision(id),child:const Text('Request revision')),
         TextButton(onPressed:()=>action(id,'review',{'decision':'reject','notes':'Does not meet requirements.'}),child:const Text('Reject')),
       ]),
       if((role=='approver'||role=='admin')&&status=='Under Approval') FilledButton.tonal(onPressed:()=>action(id,'issue',{}),child:const Text('Issue permit')),
-      if((role=='inspector'||role=='admin')&&status=='Issued') DropdownButton<String>(value:p['use_status'],items:['Not Yet Used','In Use','Completed','Suspended'].map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(s){if(s!=null)Api.patch('/api/permits/$id/use-status',{'status':s}).then((_)=>load());}),
+      if((role=='inspector'||role=='admin')&&status=='Issued') DropdownButton<String>(value:p['use_status'],items:['Not Yet Used','In Use','Completed','Suspended'].map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(s){if(s!=null)setUseStatus(id,s);}),
     ])));
   }
-  Future<void> _resubmit(int id, Map<String,dynamic> permit) async {
+  Future<void> _resubmit(int id, Map<String, dynamic> permit) async {
     final purpose=TextEditingController(text:permit['purpose']?.toString()??'');
     final location=TextEditingController(text:permit['location']?.toString()??'');
     final values=await showDialog<List<String>>(context:context,builder:(ctx)=>AlertDialog(
@@ -166,7 +224,7 @@ class _DashboardPageState extends State<DashboardPage> {
     ));
     if(values!=null) {
       try { await Api.patch('/api/permits/$id/resubmit',{'purpose':values[0],'location':values[1]}); await load(); }
-      catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString()))); }
+      catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(messageFor(e)))); }
     }
   }
   Future<void> _reviewRevision(int id) async {
@@ -190,11 +248,15 @@ class _NewPermitPageState extends State<NewPermitPage> {
     if(selected!=null)setState(()=>isStart?start=selected:end=selected);
   }
   Future<void> submit() async {
+    if(type.text.trim().isEmpty||purpose.text.trim().isEmpty||location.text.trim().isEmpty) {
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Please complete all fields.')));
+      return;
+    }
     setState(()=>busy=true);
     try {
       await Api.post('/api/permits',{'permitType':type.text,'purpose':purpose.text,'location':location.text,'startDate':date(start),'endDate':date(end),'requirements':[]});
       if(mounted){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Permit request submitted.')));Navigator.pop(context);}
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(messageFor(e))));}
     finally{if(mounted)setState(()=>busy=false);}
   }
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('New permit request')),body:ListView(padding:const EdgeInsets.all(20),children:[

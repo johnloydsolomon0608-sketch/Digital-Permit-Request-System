@@ -4,8 +4,9 @@ const Database = require('better-sqlite3');
 const bcrypt = require('bcryptjs');
 
 const dbFile = process.env.DATABASE_FILE || './data/permits.sqlite';
-const absolute = path.resolve(__dirname, '..', dbFile);
-fs.mkdirSync(path.dirname(absolute), { recursive: true });
+const isMemory = dbFile === ':memory:';
+const absolute = isMemory ? dbFile : path.resolve(__dirname, '..', dbFile);
+if (!isMemory) fs.mkdirSync(path.dirname(absolute), { recursive: true });
 const db = new Database(absolute);
 db.pragma('foreign_keys = ON');
 db.pragma('journal_mode = WAL');
@@ -62,11 +63,11 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 `);
 
 const seedUsers = [
-  ['Local Demo Admin','admin@permit.local','ChangeMe_Admin123!','admin'],
-  ['Demo Student','student@permit.local','ChangeMe_Student123!','requester'],
-  ['Demo Reviewer','reviewer@permit.local','ChangeMe_Review123!','reviewer'],
-  ['Demo Approving Officer','approver@permit.local','ChangeMe_Approve123!','approver'],
-  ['Demo Inspector','inspector@permit.local','ChangeMe_Inspect123!','inspector']
+  ['Local Demo Admin','admin@permit.local', process.env.DEMO_ADMIN_PASSWORD || 'ChangeMe_Admin123!','admin'],
+  ['Demo Student','student@permit.local', process.env.DEMO_STUDENT_PASSWORD || 'ChangeMe_Student123!','requester'],
+  ['Demo Reviewer','reviewer@permit.local', process.env.DEMO_REVIEWER_PASSWORD || 'ChangeMe_Review123!','reviewer'],
+  ['Demo Approving Officer','approver@permit.local', process.env.DEMO_APPROVER_PASSWORD || 'ChangeMe_Approve123!','approver'],
+  ['Demo Inspector','inspector@permit.local', process.env.DEMO_INSPECTOR_PASSWORD || 'ChangeMe_Inspect123!','inspector']
 ];
 const insert = db.prepare('INSERT OR IGNORE INTO users(name,email,password_hash,role) VALUES(?,?,?,?)');
 for (const [name,email,password,role] of seedUsers) {

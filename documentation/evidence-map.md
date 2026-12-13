@@ -10,3 +10,5 @@
 | 18 | E3 | Flutter Web demonstration, fallback, evidence map, technical defense, individual viva and reflection | `Weekly_Evidence/Week_18/` |
 
 Every evidence report is a blank/partially prepared template until the activity is actually performed and its result recorded.
+
+Status as of this audit: Weeks 13-15 implementation and backend tests are in place (see `WEEKLY_PROGRESS.md`); weeks 16-18 evidence (performance measurements, UAT, Flutter Web demonstration) is still pending and must be recorded from actual runs only.

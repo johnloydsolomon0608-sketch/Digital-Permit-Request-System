@@ -21,7 +21,7 @@ This is an academic prototype. Use fictional or instructor-approved controlled d
 
 ## Prerequisites
 - Flutter SDK with web support
-- Node.js 20 or newer and npm
+- Node.js 22 or newer and npm (better-sqlite3 v13 prebuilt binaries require Node 22+)
 - Git
 - GitHub CLI (`gh`) only if publishing to GitHub
 
@@ -60,6 +60,8 @@ Change all demo passwords before any shared deployment. These credentials are fo
 ## Backend configuration
 Copy `backend/.env.example` to `backend/.env`. Change `JWT_SECRET` to a long random value. The example file is not a production configuration. Never commit `.env`.
 
+Optional overrides for the seeded demo accounts (defaults are the documented demo passwords) can be set as `DEMO_ADMIN_PASSWORD`, `DEMO_STUDENT_PASSWORD`, `DEMO_REVIEWER_PASSWORD`, `DEMO_APPROVER_PASSWORD`, `DEMO_INSPECTOR_PASSWORD`. For an HTTPS deployment, set `HTTPS_CERT` and `HTTPS_KEY` to certificate/key file paths; the API then starts an HTTPS (TLS) listener instead of HTTP. Localhost HTTP is for development only.
+
 ## Main API routes
 - `POST /api/auth/login`
 - `GET /api/auth/me`
@@ -68,9 +70,21 @@ Copy `backend/.env.example` to `backend/.env`. Change `JWT_SECRET` to a long ran
 - `GET /api/permits/:id`
 - `POST /api/permits/:id/review`
 - `POST /api/permits/:id/issue`
+- `PATCH /api/permits/:id/resubmit`
 - `PATCH /api/permits/:id/use-status`
 - `GET /api/notifications`
 - `GET /api/audit-logs` (administrator/reviewer)
+
+## Workflow rules implemented on the backend
+- Review actions are only accepted for permits in `Submitted` status; later review attempts return `409`.
+- Requesters can resubmit a permit only while it is in `Revision Required` status (resubmit requires updated `purpose` and `location`); the permit returns to `Submitted`.
+- Only requests cleared by a reviewer (`Under Approval`) can be issued.
+- Use-status updates are only accepted for `Issued` permits.
+- Scheduled automation expires Issued permits whose end date has passed and queues one `expiry-reminder` notification for Issued permits ending within the next three days.
+- All role checks are enforced on the backend; UI role hiding is not security.
+
+## Structured logging
+The API emits one JSON log line per request (method, path, status, response time) and one JSON log line per unhandled server error. Request headers, cookies and bodies are never logged.
 
 See `backend/docs/openapi.yaml` and `/docs`.
 
@@ -96,7 +110,7 @@ Then use:
 Repeat for each week only after that week's work and evidence are actually complete. The script creates the repository if needed, commits the current staged/unstaged project changes with a week-specific message, and pushes to `main`. It does not fabricate dates or evidence.
 
 ## Current verification status
-This ZIP is a generated starter implementation and documentation package. Dependencies have not been installed or executed in your computer environment. Run the setup and test commands above and record real results. Project approval, UAT signatures, deployment acceptance, and final technical defense remain instructor/student actions.
+Backend verification was executed in the authoring environment: `npm test` (33 tests, all passing) and `npm run check` (syntax checks for all backend source files) both passed. The Flutter commands (`flutter analyze`, `flutter test`) could not be executed there because the Flutter SDK is not installed; they must be run on a machine with the Flutter SDK. Project approval, UAT signatures, deployment acceptance, and final technical defense remain instructor/student actions. This is an academic prototype, not a production-ready declaration.
 
 
 ## Optional scheduled weekly publishing
