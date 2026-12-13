@@ -1,0 +1,103 @@
+openapi: 3.0.3
+info:
+  title: Digital Permit Request API
+  version: 1.0.0
+  description: Academic prototype API for controlled permit workflows.
+servers:
+  - url: http://localhost:3000
+paths:
+  /health:
+    get:
+      summary: Service health
+      responses:
+        '200': { description: Service is healthy }
+  /api/auth/login:
+    post:
+      summary: Authenticate a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+      responses:
+        '200': { description: Access token and user profile }
+        '401': { description: Invalid credentials }
+  /api/auth/me:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Current authenticated user
+      responses:
+        '200': { description: User profile }
+        '401': { description: Missing or invalid token }
+  /api/permits:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List permits visible to the current role
+      responses:
+        '200': { description: Permit list }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Submit a permit request
+      responses:
+        '201': { description: Created permit }
+        '400': { description: Validation error }
+  /api/permits/{id}/review:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Reviewer decision
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Review saved }
+        '403': { description: Role not allowed }
+        '409': { description: Invalid workflow transition }
+  /api/permits/{id}/issue:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Issue an approved permit
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Permit issued }
+        '409': { description: Not ready for issuance }
+  /api/permits/{id}/use-status:
+    patch:
+      security: [{ bearerAuth: [] }]
+      summary: Update permit use status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Use status updated }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  /api/permits/{id}/resubmit:
+    patch:
+      security: [{ bearerAuth: [] }]
+      summary: Resubmit a request after requested revisions
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Request resubmitted }
+        '409': { description: Request is not awaiting revision }

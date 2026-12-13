@@ -1,0 +1,10 @@
+{
+  "name": "Digital Permit Request System",
+  "short_name": "Digital Permit",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#173b66",
+  "description": "Academic prototype for digital permit requests",
+  "orientation": "portrait-primary"
+}

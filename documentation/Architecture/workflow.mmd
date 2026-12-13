@@ -1,0 +1,15 @@
+flowchart TD
+ A[Requester submits application] --> B[Server validates fields and dates]
+ B -->|Valid| C[Submitted]
+ B -->|Invalid| X[Validation error]
+ C --> D[Reviewer checks requirements]
+ D -->|Needs changes| E[Revision Required]
+ E --> F[Requester resubmits]
+ F --> D
+ D -->|Cleared| G[Under Approval]
+ D -->|Rejected| H[Rejected]
+ G --> I[Approving Officer issues permit]
+ I --> J[Issued]
+ J --> K[Inspector updates use status]
+ J --> L[Expiry reminder at 3 days]
+ J --> M[Automatic expiration after end date]

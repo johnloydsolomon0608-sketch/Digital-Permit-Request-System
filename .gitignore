@@ -1,0 +1,13 @@
+# Secrets and local state
+.env
+backend/.env
+backend/data/
+backend/node_modules/
+frontend/.dart_tool/
+frontend/.packages
+frontend/build/
+frontend/.flutter-plugins*
+.dart_tool/
+.vscode/
+*.log
+.DS_Store
