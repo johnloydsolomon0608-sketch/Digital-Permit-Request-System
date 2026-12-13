@@ -1,0 +1,15 @@
+﻿{"level":"info","event":"notification_delivery_skipped","reason":"No delivery adapter is configured."}
+{"level":"info","event":"notification_delivered","notificationId":13,"attempt":1}
+{"level":"error","event":"notification_delivery_failure","notificationId":14,"attempt":1,"resultingStatus":"Retry Scheduled","permanent":false}
+{"level":"info","event":"notification_delivered","notificationId":14,"attempt":2}
+{"level":"error","event":"notification_delivery_failure","notificationId":15,"attempt":1,"resultingStatus":"Manual Review","permanent":true}
+{"level":"error","event":"notification_delivery_failure","notificationId":16,"attempt":1,"resultingStatus":"Retry Scheduled","permanent":false}
+{"level":"error","event":"notification_delivery_failure","notificationId":16,"attempt":2,"resultingStatus":"Retry Scheduled","permanent":false}
+{"level":"error","event":"notification_delivery_failure","notificationId":16,"attempt":3,"resultingStatus":"Manual Review","permanent":false}
+{"level":"info","event":"http_request","method":"GET","path":"/api/admin/notifications/manual-review","status":403,"responseTimeMs":1}
+{"level":"info","event":"http_request","method":"GET","path":"/api/admin/notifications/manual-review","status":403,"responseTimeMs":0}
+{"level":"info","event":"http_request","method":"GET","path":"/api/admin/notifications/manual-review","status":200,"responseTimeMs":0}
+{"level":"info","event":"http_request","method":"POST","path":"/api/admin/notifications/18/retry","status":200,"responseTimeMs":1}
+{"level":"info","event":"http_request","method":"POST","path":"/api/admin/notifications/abc/retry","status":400,"responseTimeMs":1}
+{"level":"info","event":"http_request","method":"POST","path":"/api/admin/notifications/999999/retry","status":404,"responseTimeMs":1}
+{"level":"info","event":"http_request","method":"POST","path":"/api/admin/notifications/19/retry","status":409,"responseTimeMs":1}

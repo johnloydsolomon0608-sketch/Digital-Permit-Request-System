@@ -4,7 +4,11 @@ const request = require('supertest');
 process.env.JWT_SECRET = 'test-only-secret-that-is-long-enough';
 process.env.DATABASE_FILE = ':memory:';
 const db = require('../src/db');
-const { processExpirations, processReminderQueue } = require('../src/automation');
+const {
+  processExpirations,
+  processReminderQueue,
+  processNotificationQueue
+} = require('../src/automation');
 const app = require('../src/app');
 
 function iso(offsetDays) {
@@ -333,4 +337,247 @@ test('scheduled scan creates reminders with correct remaining days', async () =>
 
   const again = processReminderQueue();
   assert.equal(again, 0);
+});
+
+
+function createDeliveryTestNotification(message) {
+  const user = db.prepare(
+    'SELECT id FROM users WHERE email=?'
+  ).get('student@permit.local');
+
+  assert.ok(user, 'Student test account must exist.');
+
+  // Defer unrelated queued records so each delivery test
+  // processes only the notification it created.
+  db.prepare(`
+    UPDATE notifications
+    SET next_attempt_at = datetime('now', '+1 day')
+    WHERE status IN ('Queued', 'Retry Scheduled')
+  `).run();
+
+  const result = db.prepare(`
+    INSERT INTO notifications(
+      user_id, message, kind, status, attempts, next_attempt_at
+    )
+    VALUES(?, ?, 'test-delivery', 'Queued', 0, datetime('now', '-1 minute'))
+  `).run(user.id, message);
+
+  return Number(result.lastInsertRowid);
+}
+
+function timeAfterRetry(sqlDate) {
+  const parsed = new Date(`${sqlDate.replace(' ', 'T')}Z`);
+
+  assert.equal(Number.isNaN(parsed.getTime()), false);
+
+  return new Date(parsed.getTime() + 1000).toISOString();
+}
+
+test('notification stays queued when no delivery provider is configured', async () => {
+  const id = createDeliveryTestNotification('No provider test');
+
+  const result = await processNotificationQueue();
+
+  const row = db.prepare(
+    'SELECT * FROM notifications WHERE id=?'
+  ).get(id);
+
+  assert.equal(result.skipped, true);
+  assert.equal(row.status, 'Queued');
+  assert.equal(row.attempts, 0);
+});
+
+test('notification is marked Delivered after successful delivery', async () => {
+  const id = createDeliveryTestNotification('Successful delivery test');
+
+  const result = await processNotificationQueue(
+    async () => ({ delivered: true })
+  );
+
+  const row = db.prepare(
+    'SELECT * FROM notifications WHERE id=?'
+  ).get(id);
+
+  assert.equal(result.delivered, 1);
+  assert.equal(row.status, 'Delivered');
+  assert.equal(row.attempts, 1);
+  assert.ok(row.delivered_at);
+  assert.equal(row.next_attempt_at, null);
+});
+
+test('transient failure is retried and can later succeed', async () => {
+  const id = createDeliveryTestNotification('Transient retry test');
+  let calls = 0;
+
+  const first = await processNotificationQueue(async () => {
+    calls += 1;
+    throw new Error('Temporary provider connection failure');
+  });
+
+  let row = db.prepare(
+    'SELECT * FROM notifications WHERE id=?'
+  ).get(id);
+
+  assert.equal(first.retryScheduled, 1);
+  assert.equal(row.status, 'Retry Scheduled');
+  assert.equal(row.attempts, 1);
+  assert.ok(row.next_attempt_at);
+
+  const second = await processNotificationQueue(
+    async () => {
+      calls += 1;
+      return { delivered: true };
+    },
+    { now: timeAfterRetry(row.next_attempt_at) }
+  );
+
+  row = db.prepare(
+    'SELECT * FROM notifications WHERE id=?'
+  ).get(id);
+
+  assert.equal(calls, 2);
+  assert.equal(second.delivered, 1);
+  assert.equal(row.status, 'Delivered');
+  assert.equal(row.attempts, 2);
+});
+
+test('permanent delivery failure is routed to Manual Review', async () => {
+  const id = createDeliveryTestNotification('Permanent failure test');
+
+  const result = await processNotificationQueue(async () => {
+    const error = new Error('Provider permanently rejected the message');
+    error.permanent = true;
+    throw error;
+  });
+
+  const row = db.prepare(
+    'SELECT * FROM notifications WHERE id=?'
+  ).get(id);
+
+  assert.equal(result.manualReview, 1);
+  assert.equal(row.status, 'Manual Review');
+  assert.equal(row.attempts, 1);
+  assert.equal(row.next_attempt_at, null);
+  assert.ok(row.last_error);
+});
+
+test('notification moves to Manual Review after three failed attempts', async () => {
+  const id = createDeliveryTestNotification('Maximum attempts test');
+  let now = new Date().toISOString();
+
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    await processNotificationQueue(async () => {
+      throw new Error('Temporary delivery failure');
+    }, { now });
+
+    const row = db.prepare(
+      'SELECT * FROM notifications WHERE id=?'
+    ).get(id);
+
+    assert.equal(row.attempts, attempt);
+
+    if (attempt < 3) {
+      assert.equal(row.status, 'Retry Scheduled');
+      assert.ok(row.next_attempt_at);
+      now = timeAfterRetry(row.next_attempt_at);
+    } else {
+      assert.equal(row.status, 'Manual Review');
+      assert.equal(row.next_attempt_at, null);
+    }
+  }
+});
+
+test('only admin can view the Manual Review notification queue', async () => {
+  const id = createDeliveryTestNotification('Admin queue access test');
+
+  db.prepare(`
+    UPDATE notifications
+    SET status = 'Manual Review',
+        attempts = 3,
+        last_error = 'Test delivery failure'
+    WHERE id = ?
+  `).run(id);
+
+  const studentResponse = await request(app)
+    .get('/api/admin/notifications/manual-review')
+    .set(auth(studentToken));
+
+  const reviewerResponse = await request(app)
+    .get('/api/admin/notifications/manual-review')
+    .set(auth(reviewerToken));
+
+  const adminResponse = await request(app)
+    .get('/api/admin/notifications/manual-review')
+    .set(auth(adminToken));
+
+  assert.equal(studentResponse.status, 403);
+  assert.equal(reviewerResponse.status, 403);
+  assert.equal(adminResponse.status, 200);
+
+  assert.ok(
+    adminResponse.body.items.some(item => item.id === id)
+  );
+});
+
+test('admin can manually retry a notification in Manual Review', async () => {
+  const id = createDeliveryTestNotification('Admin manual retry test');
+
+  db.prepare(`
+    UPDATE notifications
+    SET status = 'Manual Review',
+        attempts = 3,
+        last_error = 'Previous delivery failure'
+    WHERE id = ?
+  `).run(id);
+
+  const response = await request(app)
+    .post(`/api/admin/notifications/${id}/retry`)
+    .set(auth(adminToken));
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.item.id, id);
+  assert.equal(response.body.item.status, 'Queued');
+  assert.equal(response.body.item.attempts, 0);
+  assert.ok(response.body.item.next_attempt_at);
+
+  const row = db.prepare(
+    'SELECT * FROM notifications WHERE id=?'
+  ).get(id);
+
+  assert.equal(row.status, 'Queued');
+  assert.equal(row.attempts, 0);
+  assert.equal(row.last_error, null);
+
+  const audit = db.prepare(`
+    SELECT * FROM audit_logs
+    WHERE action = 'NOTIFICATION_MANUAL_RETRY'
+      AND entity_id = ?
+  `).get(id);
+
+  assert.ok(audit);
+  assert.equal(audit.actor_id, db.prepare(
+    'SELECT id FROM users WHERE email=?'
+  ).get('admin@permit.local').id);
+});
+
+test('manual retry rejects invalid ids, missing notifications and non-review status', async () => {
+  const invalid = await request(app)
+    .post('/api/admin/notifications/abc/retry')
+    .set(auth(adminToken));
+
+  assert.equal(invalid.status, 400);
+
+  const missing = await request(app)
+    .post('/api/admin/notifications/999999/retry')
+    .set(auth(adminToken));
+
+  assert.equal(missing.status, 404);
+
+  const id = createDeliveryTestNotification('Queued retry rejection test');
+
+  const response = await request(app)
+    .post(`/api/admin/notifications/${id}/retry`)
+    .set(auth(adminToken));
+
+  assert.equal(response.status, 409);
 });

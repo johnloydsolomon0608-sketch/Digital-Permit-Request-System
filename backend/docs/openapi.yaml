@@ -187,6 +187,48 @@ paths:
         '200': { description: Audit log list }
         '401': { description: Missing or invalid token }
         '403': { description: Role not allowed }
+
+  /api/admin/notifications/manual-review:
+    get:
+      security:
+        - bearerAuth: []
+      summary: List notifications requiring manual review (admin only)
+      description: Returns notifications that reached a permanent failure or exhausted their automatic retry attempts.
+      responses:
+        '200':
+          description: Manual Review notification list
+        '401':
+          description: Missing or invalid token
+        '403':
+          description: Admin role required
+
+  /api/admin/notifications/{id}/retry:
+    post:
+      security:
+        - bearerAuth: []
+      summary: Manually retry a notification (admin only)
+      description: Requeues a notification currently in Manual Review and resets its attempt counter.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Notification successfully requeued
+        '400':
+          description: Invalid notification ID
+        '401':
+          description: Missing or invalid token
+        '403':
+          description: Admin role required
+        '404':
+          description: Notification not found
+        '409':
+          description: Notification is not in Manual Review status
+
 components:
   securitySchemes:
     bearerAuth:

@@ -31,7 +31,13 @@ app.use((req, res, next) => {
   });
   next();
 });
-app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false }));
+app.use('/api/auth/login', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method === 'OPTIONS'
+}));
 app.use('/api', (req, res, next) => {
   const origins = (process.env.CORS_ORIGIN || 'http://localhost:5000').split(',').map(x => x.trim());
   const origin = req.headers.origin;
@@ -182,6 +188,93 @@ app.get('/api/notifications', authenticate, (req, res) => {
   ).all(req.user.id);
 
   res.json({ items: rows });
+});
+// Admin-only queue for notifications requiring human review.
+app.get('/api/admin/notifications/manual-review', authenticate, allow('admin'), (req, res) => {
+  const rows = db.prepare(`
+    SELECT
+      id,
+      user_id,
+      permit_id,
+      message,
+      kind,
+      status,
+      attempts,
+      last_attempt_at,
+      last_error,
+      created_at
+    FROM notifications
+    WHERE status = 'Manual Review'
+    ORDER BY id ASC
+    LIMIT 200
+  `).all();
+
+  res.json({ items: rows });
+});
+
+// Admin can manually requeue a notification after checking its failure.
+app.post('/api/admin/notifications/:id/retry', authenticate, allow('admin'), (req, res) => {
+  const id = parseId(req.params.id);
+
+  if (!id) {
+    return res.status(400).json({ error: 'Invalid notification id.' });
+  }
+
+  const notification = db.prepare(
+    'SELECT id, status FROM notifications WHERE id=?'
+  ).get(id);
+
+  if (!notification) {
+    return res.status(404).json({ error: 'Notification not found.' });
+  }
+
+  if (notification.status !== 'Manual Review') {
+    return res.status(409).json({
+      error: 'Only notifications in Manual Review can be retried.'
+    });
+  }
+
+  const result = db.prepare(`
+    UPDATE notifications
+    SET status = 'Queued',
+        attempts = 0,
+        next_attempt_at = datetime('now'),
+        last_attempt_at = NULL,
+        last_error = NULL,
+        delivered_at = NULL
+    WHERE id = ?
+      AND status = 'Manual Review'
+  `).run(id);
+
+  if (result.changes !== 1) {
+    return res.status(409).json({
+      error: 'Notification status changed. Refresh the queue and try again.'
+    });
+  }
+
+  db.prepare(`
+    INSERT INTO audit_logs(
+      actor_id,
+      action,
+      entity_type,
+      entity_id,
+      detail
+    )
+    VALUES(?, 'NOTIFICATION_MANUAL_RETRY', 'notification', ?, ?)
+  `).run(
+    req.user.id,
+    id,
+    JSON.stringify({ source: 'admin-manual-retry' })
+  );
+
+  const updated = db.prepare(`
+    SELECT id, user_id, permit_id, message, kind, status,
+           attempts, next_attempt_at, created_at
+    FROM notifications
+    WHERE id = ?
+  `).get(id);
+
+  res.json({ item: updated });
 });
 app.get('/api/audit-logs', authenticate, allow('admin', 'reviewer'), (req, res) => {
   res.json({ items: db.prepare('SELECT * FROM audit_logs ORDER BY id DESC LIMIT 300').all() });

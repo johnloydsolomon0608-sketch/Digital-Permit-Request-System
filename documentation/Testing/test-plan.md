@@ -1,57 +1,29 @@
-# Test Plan – Week 15
+Command: npm test
+Environment: Windows 11, Node.js v24.19.0, npm 11.17.0
+Recorded run: December 14, 2026
 
-Record the actual environment, date, build/commit, test input, expected result, actual result, status, defect ID and retest reference.
+Result: 43 tests, 43 passed, 0 failed.
 
-| ID | Test | Expected result |
-|---|---|---|
-| API-01 | GET /health | 200 and status ok |
-| AUTH-01 | Login with valid demo account | 200 and token |
-| AUTH-02 | Login with wrong password | 401 |
-| AUTH-03 | Protected endpoint without token | 401 |
-| AUTH-04 | Requester attempts reviewer endpoint | 403 |
-| PER-01 | Submit complete valid permit | 201 |
-| PER-02 | Submit missing permit type | 400 |
-| PER-03 | End date before start date | 400 |
-| REV-01 | Reviewer clears submitted request | Under Approval |
-| REV-02 | Revision decision without notes | 400 |
-| ISS-01 | Approver issues cleared request | Issued |
-| ISS-02 | Approver issues request not Under Approval | 409 |
-| USE-01 | Inspector changes issued permit use status | 200 |
-| EXP-01 | Issued permit end date is in past | Expired after automation run |
-| UI-01 | Flutter login screen renders | Title and login controls visible |
+Command: npm run check
+Result: Passed (exit code 0). All configured backend source syntax checks completed without errors.
 
-Do not mark any case Passed until it has been executed and observed. Attach terminal output or screenshots with secrets and personal data hidden.
-
-## Backend test results (recorded from `npm test` in `backend/`)
-
-Command: `npm test` (in `C:\Digital_Permit_Request_System\backend`) — result: 33 tests, 33 pass, 0 fail.
+## Week 13 – Notification Automation and Recovery Tests
 
 | ID | Test | Expected result | Actual result |
 |---|---|---|---|
-| API-01 | GET /health | 200 and status ok | 200, status ok (pass) |
-| AUTH-01 | Login with valid demo account | 200 and token | 200 and token (pass) |
-| AUTH-02 | Login with wrong password | 401 | 401 (pass) |
-| AUTH-03 | Protected endpoint without token | 401 | 401 (pass) |
-| AUTH-04 | Requester attempts reviewer endpoint | 403 | 403 (pass) |
-| PER-01 | Submit complete valid permit | 201 | 201 (pass) |
-| PER-02 | Submit missing permit type | 400 | 400 (pass) |
-| PER-03 | End date before start date | 400 | 400 (pass) |
-| REV-01 | Reviewer clears submitted request | Under Approval | Under Approval (pass) |
-| REV-02 | Revision decision without notes | 400 | 400 (pass) |
-| ISS-01 | Approver issues cleared request | Issued | Issued (pass) |
-| ISS-02 | Approver issues request not Under Approval | 409 | 409 (pass) |
-| USE-01 | Inspector changes issued permit use status | 200 | 200 (pass) |
-| EXP-01 | Issued permit end date is in past | Expired after automation run | Expired after `processExpirations()` run, with AUTO_EXPIRE audit row and expiry notification (pass) |
-| UI-01 | Flutter login screen renders | Title and login controls visible | Not run (Flutter SDK not available in the authoring environment) |
-| AUTH-05 | Login rate limit | 429 after 10 requests in the window | 429 on the 11th request (pass) |
-| PER-04 | Malformed date input | 400 | 400 (pass) |
-| PER-05 | Invalid permit id | 400 | 400 (pass) |
-| REV-03 | Review of a request that is no longer Submitted | 409 | 409 (pass) |
-| RES-01 | Resubmit without purpose/location | 400 | 400 (pass) |
-| RES-02 | Resubmit when not awaiting revision | 409 | 409 (pass) |
-| RES-03 | Resubmit after Revision Required | 200 and back to Submitted | 200 and status Submitted (pass) |
-| NOTE-01 | Reminder queueing | One expiry-reminder per Issued permit ending within 3 days, deduplicated | pass (1 reminder for a permit ending in 2 days; 0 for a permit ending in 10 days; second scan queues 0) |
+| NTF-01 | No delivery adapter configured | Notification remains Queued without increasing attempts | Passed |
+| NTF-02 | Successful notification delivery | Status becomes Delivered and delivery timestamp is recorded | Passed |
+| NTF-03 | Transient delivery failure | Retry is scheduled and a later successful attempt delivers the notification | Passed |
+| NTF-04 | Permanent delivery failure | Notification is moved to Manual Review | Passed |
+| NTF-05 | Three unsuccessful delivery attempts | Notification is moved to Manual Review after the third attempt | Passed |
+| NTF-06 | Manual Review queue access | Only admin can access the queue; requester and reviewer receive 403 | Passed |
+| NTF-07 | Admin manual retry | Notification returns to Queued, attempts reset to zero, and audit record is created | Passed |
+| NTF-08 | Invalid manual retry requests | Invalid ID returns 400, missing record returns 404, and non-review status returns 409 | Passed |
 
-Command: `npm run check` (in `C:\Digital_Permit_Request_System\backend`) — result: exit code 0 (syntax checks for src/server.js, src/app.js, src/db.js, src/security.js, src/automation.js).
+Database migration verification:
+- Existing notification fields were retained.
+- Added last_attempt_at, last_error and delivered_at.
+- Actual project database schema was inspected after migration.
 
-Flutter `flutter analyze` and `flutter test` are still pending on a machine with the Flutter SDK; no Flutter test result is recorded as passed.
+Delivery limitation:
+No external email or SMS provider is configured. Delivery behavior was tested using controlled test adapters. Production notification delivery remains dependent on provider integration.

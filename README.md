@@ -110,7 +110,7 @@ Then use:
 Repeat for each week only after that week's work and evidence are actually complete. The script creates the repository if needed, commits the current staged/unstaged project changes with a week-specific message, and pushes to `main`. It does not fabricate dates or evidence.
 
 ## Current verification status
-Backend verification was executed in the authoring environment: `npm test` (33 tests, all passing) and `npm run check` (syntax checks for all backend source files) both passed. The Flutter commands (`flutter analyze`, `flutter test`) could not be executed there because the Flutter SDK is not installed; they must be run on a machine with the Flutter SDK. Project approval, UAT signatures, deployment acceptance, and final technical defense remain instructor/student actions. This is an academic prototype, not a production-ready declaration.
+Backend verification was run on the project machine: `npm test` (43 tests, all passing) and `npm run check` both passed. Flutter verification was also completed: `flutter analyze` reported 5 informational findings and no errors, `flutter test` passed 2 tests, and `flutter build web` completed successfully. These results document development checks only; project approval, UAT signatures, deployment acceptance, live notification-provider delivery, and final technical defense remain subject to actual execution and instructor/student confirmation. This is an academic prototype, not a production-ready declaration.
 
 
 ## Optional scheduled weekly publishing

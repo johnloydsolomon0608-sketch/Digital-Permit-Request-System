@@ -1,0 +1,8 @@
+﻿CORS PREFLIGHT VERIFICATION
+Date: December 14, 2026
+Method: OPTIONS
+Origin: http://localhost:5000
+Status: 204
+Allowed Origin: http://localhost:5000
+Allowed Methods: GET,POST,PATCH,OPTIONS
+Result: Passed
