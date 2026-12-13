@@ -1,0 +1,23 @@
+﻿WEEK 14 - HTTPS DEPLOYMENT AUDIT
+Date: December 14, 2026
+Project: Digital Permit Request System
+
+Deployment environment: Not configured
+HTTPS certificate variable: Not configured
+HTTPS private key variable: Not configured
+Certificate file: Not available
+Private key file: Not available
+
+Server implementation:
+The backend supports optional HTTPS through HTTPS_CERT and HTTPS_KEY.
+When these settings are absent, the application starts using local HTTP.
+
+Actual HTTPS deployment test: NOT RUN
+Reason: No deployment environment or TLS certificate is configured.
+
+Assessment:
+NOT APPLICABLE TO THE CURRENT LOCALHOST DEVELOPMENT SETUP.
+
+Limitation:
+HTTPS must be configured and tested before deploying the application
+to a production or public environment.

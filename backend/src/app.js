@@ -24,7 +24,7 @@ app.use((req, res, next) => {
       level: 'info',
       event: 'http_request',
       method: req.method,
-      path: req.originalUrl,
+      path: req.path,
       status: res.statusCode,
       responseTimeMs: Date.now() - start
     }));
@@ -56,7 +56,16 @@ function audit(actor, action, id, detail = {}) {
   db.prepare(`INSERT INTO audit_logs(actor_id,action,entity_type,entity_id,detail) VALUES(?,?, 'permit', ?,?)`)
     .run(actor || null, action, id, JSON.stringify(detail));
 }
-function validDate(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)); }
+function validDate(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    return false;
+  }
+
+  const parsed = new Date(`${s}T00:00:00.000Z`);
+
+  return !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === s;
+}
 function safePermit(row) {
   if (!row) return row;
   return { ...row, requirements: JSON.parse(row.requirements_json || '[]') };
@@ -163,7 +172,15 @@ app.post('/api/permits/:id/issue', authenticate, allow('approver', 'admin'), (re
   const p = getPermit(id);
   if (!p) return res.status(404).json({ error: 'Permit not found.' });
   if (p.status !== 'Under Approval') return res.status(409).json({ error: 'Only requests cleared by a reviewer can be issued.' });
-  if (p.end_date < new Date().toISOString().slice(0, 10)) return res.status(400).json({ error: 'Cannot issue a permit with an end date in the past.' });
+  const todayManila = db.prepare(
+    "SELECT date('now', '+8 hours') AS today"
+  ).get().today;
+  
+  if (p.end_date < todayManila) {
+    return res.status(400).json({
+      error: 'Cannot issue a permit with an end date in the past.'
+    });
+  }
   db.prepare(`UPDATE permits SET status='Issued',approver_id=?,issued_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
     .run(req.user.id, p.id);
   audit(req.user.id, 'ISSUE', p.id, { referenceNo: p.reference_no });
@@ -285,7 +302,7 @@ app.use((err, req, res, next) => {
     level: 'error',
     event: 'request_error',
     method: req.method,
-    path: req.originalUrl,
+    path: req.path,
     statusCode: err && err.statusCode ? err.statusCode : undefined,
     type: err && err.type ? err.type : undefined
   }));

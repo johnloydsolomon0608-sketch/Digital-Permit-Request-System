@@ -1,0 +1,10 @@
+﻿WEEK 14 - LIVE API SECURITY TESTS
+Date: December 14, 2026 06:27:41
+API: http://localhost:3000
+
+Missing token: Expected 401, Actual 401, PASS
+Invalid token: Expected 401, Actual 401, PASS
+Expired token: Expected 401, Actual 401, PASS
+Unauthorized approver role: Expected 403, Actual 403, PASS
+
+Passwords and token values were not recorded.

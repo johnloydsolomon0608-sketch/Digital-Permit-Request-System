@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const jwt = require('jsonwebtoken');
 const request = require('supertest');
 process.env.JWT_SECRET = 'test-only-secret-that-is-long-enough';
 process.env.DATABASE_FILE = ':memory:';
@@ -76,6 +77,60 @@ test('invalid token returns 401', async () => {
   const r = await request(app).get('/api/permits').set(auth('not-a-real-token'));
   assert.equal(r.status, 401);
 });
+test('expired token returns 401', async () => {
+  const expiredToken = jwt.sign(
+    {
+      sub: 1,
+      role: 'requester',
+      email: 'expired-test@permit.local'
+    },
+    process.env.JWT_SECRET,
+    {
+      expiresIn: -10,
+      issuer: 'digital-permit-api',
+      audience: 'digital-permit-web'
+    }
+  );
+
+  const r = await request(app)
+    .get('/api/permits')
+    .set(auth(expiredToken));
+
+  assert.equal(r.status, 401);
+  assert.equal(r.body.error, 'Invalid or expired access token.');
+});
+
+test('request and error logs omit query strings and authorization secrets', async () => {
+  const marker = 'W14_LOG_SECRET_MARKER';
+  const originalLog = console.log;
+  const originalError = console.error;
+  const captured = [];
+
+  const collect = (...values) => {
+    captured.push(values.map(String).join(' '));
+  };
+
+  console.log = collect;
+  console.error = collect;
+
+  try {
+    const r = await request(app)
+      .post(`/api/permits?debug=${marker}`)
+      .set('Authorization', `Bearer ${marker}`)
+      .set('Content-Type', 'application/json')
+      .send('{');
+
+    assert.equal(r.status, 500);
+  } finally {
+    console.log = originalLog;
+    console.error = originalError;
+  }
+
+  const output = captured.join('\n');
+
+  assert.equal(output.includes(marker), false);
+  assert.match(output, /"path":"\/api\/permits"/);
+});
 
 test('login as student and fetch current user', async () => {
   studentToken = await login('student@permit.local', 'ChangeMe_Student123!');
@@ -96,6 +151,14 @@ test('submit with end date before start date returns 400', async () => {
 
 test('submit with malformed date returns 400', async () => {
   const r = await submitPermit(studentToken, { startDate: '2026-13-45', endDate: iso(2) });
+test('submit with impossible calendar date returns 400', async () => {
+  const r = await submitPermit(studentToken, {
+    startDate: '2026-02-31',
+    endDate: '2026-03-10'
+  });
+
+  assert.equal(r.status, 400);
+});
   assert.equal(r.status, 400);
 });
 
