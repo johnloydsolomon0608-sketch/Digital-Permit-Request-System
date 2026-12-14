@@ -64,7 +64,7 @@ class Api {
       final r = await http.post(Uri.parse('$apiBase$path'), headers: headers, body: jsonEncode(body));
       return parseResponse(r);
     } catch (e) {
-      if (e is ApiException) throw e;
+      if (e is ApiException) rethrow;
       throw ApiException(null, 'Network error: unable to reach the API.');
     }
   }
@@ -73,7 +73,7 @@ class Api {
       final r = await http.get(Uri.parse('$apiBase$path'), headers: headers);
       return parseResponse(r);
     } catch (e) {
-      if (e is ApiException) throw e;
+      if (e is ApiException) rethrow;
       throw ApiException(null, 'Network error: unable to reach the API.');
     }
   }
@@ -82,7 +82,7 @@ class Api {
       final r = await http.patch(Uri.parse('$apiBase$path'), headers: headers, body: jsonEncode(body));
       return parseResponse(r);
     } catch (e) {
-      if (e is ApiException) throw e;
+      if (e is ApiException) rethrow;
       throw ApiException(null, 'Network error: unable to reach the API.');
     }
   }

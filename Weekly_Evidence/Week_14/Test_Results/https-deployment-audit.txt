@@ -2,22 +2,41 @@
 Date: December 14, 2026
 Project: Digital Permit Request System
 
+DEPLOYMENT CONFIGURATION
 Deployment environment: Not configured
 HTTPS certificate variable: Not configured
 HTTPS private key variable: Not configured
 Certificate file: Not available
 Private key file: Not available
 
-Server implementation:
-The backend supports optional HTTPS through HTTPS_CERT and HTTPS_KEY.
-When these settings are absent, the application starts using local HTTP.
+SERVER IMPLEMENTATION REVIEW
+Source file: backend/src/server.js
 
-Actual HTTPS deployment test: NOT RUN
-Reason: No deployment environment or TLS certificate is configured.
+The backend supports optional HTTPS.
+When both HTTPS_CERT and HTTPS_KEY environment variables
+are configured, the server reads the certificate and private key
+and creates an HTTPS server using Node.js https.createServer().
 
-Assessment:
-NOT APPLICABLE TO THE CURRENT LOCALHOST DEVELOPMENT SETUP.
+When either setting is absent, the application uses the
+Express HTTP listener for local development.
 
-Limitation:
-HTTPS must be configured and tested before deploying the application
-to a production or public environment.
+CURRENT CONFIGURATION
+The current backend/.env does not contain HTTPS_CERT
+or HTTPS_KEY configuration. No certificate or private key
+files were found during the configuration audit.
+
+ACTUAL HTTPS DEPLOYMENT TEST
+NOT RUN.
+
+Reason: No deployment environment or TLS certificate
+is currently configured.
+
+ASSESSMENT
+The application has optional HTTPS implementation support,
+but HTTPS has not been configured or verified in a deployment
+environment. The current setup uses local HTTP.
+
+REMAINING REQUIREMENT
+Before production deployment, configure valid TLS certificate
+and private key files, deploy using HTTPS, and perform an
+actual HTTPS connection test.
