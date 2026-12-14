@@ -11,3 +11,6 @@ frontend/.flutter-plugins*
 .vscode/
 *.log
 .DS_Store
+
+# Week 16 - local database backups
+/Weekly_Evidence/Week_16/Backups/

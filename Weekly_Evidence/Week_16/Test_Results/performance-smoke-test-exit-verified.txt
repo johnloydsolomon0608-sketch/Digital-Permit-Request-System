@@ -1,0 +1,21 @@
+RUN 2 - PERFORMANCE SMOKE TEST (exit code 0)
+
+NORMAL WORKLOAD - 30 sequential requests
+Requests: 30
+Successful: 30
+Errors: 0
+Min: 2.19 ms
+Average: 13.93 ms
+P95: 17.13 ms
+Max: 21.80 ms
+Throughput: 71.72 req/sec
+
+PEAK WORKLOAD - 50 requests, 5 concurrent
+Requests: 50
+Successful: 50
+Errors: 0
+Min: 1.46 ms
+Average: 11.38 ms
+P95: 19.96 ms
+Max: 21.77 ms
+Throughput: 339.51 req/sec

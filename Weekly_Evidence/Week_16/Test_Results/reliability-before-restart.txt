@@ -1,0 +1,10 @@
+WEEK 16 - PRE-RESTART BASELINE
+Captured: 2026-12-14 14:01:52 +08:00
+Backend PID: 3860
+API health: ok
+Database integrity_check: ok
+users: 5
+permits: 3
+notifications: 15
+audit_logs: 17
+Notification statuses: Queued 15

@@ -1,0 +1,5 @@
+Table,BeforeRestart,AfterRestart,Match
+permits,3,3,True
+notifications,15,15,True
+users,5,5,True
+audit_logs,17,17,True

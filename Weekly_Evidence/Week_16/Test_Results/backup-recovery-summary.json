@@ -1,0 +1,18 @@
+{
+  "capturedAt": "2026-12-14T05:58:48.050Z",
+  "sourceDatabase": "backend/data/permits.sqlite",
+  "backupFile": "permits-backup-20261214_135847.sqlite",
+  "restoreTestFile": "permits-restore-test-20261214_135847.sqlite",
+  "sourceQuickCheck": "PASS",
+  "backupIntegrityCheck": "PASS",
+  "restoredIntegrityCheck": "PASS",
+  "tableCountsMatch": true,
+  "tableCounts": {
+    "audit_logs": 17,
+    "notifications": 15,
+    "permits": 3,
+    "users": 5
+  },
+  "liveDatabaseReplaced": false,
+  "recoveryScope": "Isolated restore rehearsal only"
+}

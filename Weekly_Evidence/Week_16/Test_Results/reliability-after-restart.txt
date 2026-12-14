@@ -1,0 +1,11 @@
+WEEK 16 - RESTART AND DATABASE RECOVERY VERIFICATION
+Date: 2026-12-14 14:12:07 +08:00
+Backend startup: Digital Permit API listening at http://localhost:3000
+Backend PID after restart: 45032
+API health: ok
+Service: digital-permit-api
+Database integrity: ok
+Before/after counts matched: users 5, permits 3, notifications 15, audit_logs 17
+All record counts match: True
+Database integrity passed: True
+Scope: Local development restart and database recovery verification.

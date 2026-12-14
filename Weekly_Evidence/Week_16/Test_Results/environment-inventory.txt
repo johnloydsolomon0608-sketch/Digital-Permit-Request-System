@@ -1,0 +1,11 @@
+WEEK 16 - ENVIRONMENT INVENTORY
+Captured: 2026-12-14 13:52:19 +08:00
+Operating system: Windows 11 Home Single Language
+OS version: 10.0.26300
+Processor: 11th Gen Intel Core i3-1115G4 @ 3.00GHz
+Installed RAM: 7.78 GB
+Node.js: v24.19.0
+npm: 11.17.0
+Backend: Express
+Database: SQLite via better-sqlite3, WAL mode
+Evaluation environment: No separate staging or production environment verified.

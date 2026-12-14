@@ -1,0 +1,10 @@
+WEEK 16 - BACKEND RESOURCE OBSERVATION (RUN 1)
+Resource samples collected: 10
+Sampling interval: approximately 100 ms
+CPU time at start: 4.5938 seconds
+CPU time at end: 5.0938 seconds
+CPU time delta: 0.50 seconds
+Peak working set: 26.39 MB
+Peak private memory: 64.84 MB
+Peak thread count: 12
+Scope: local backend process only, not full-system utilization. Run 1's process exit code was not captured by its wrapper; Run 2 separately verified script exit code 0.
