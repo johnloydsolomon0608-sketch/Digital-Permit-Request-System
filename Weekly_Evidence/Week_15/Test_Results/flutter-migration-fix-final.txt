@@ -1,0 +1,11 @@
+Computing fixes in frontend...
+Applying fixes...
+
+lib\main.dart
+  deprecated_member_use - 1 fix
+  unnecessary_const - 1 fix
+
+pubspec.yaml
+  missing_dependency - 1 fix
+
+3 fixes made in 2 files.

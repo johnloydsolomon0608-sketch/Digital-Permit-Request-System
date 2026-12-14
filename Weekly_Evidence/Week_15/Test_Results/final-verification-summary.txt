@@ -1,0 +1,46 @@
+﻿WEEK 15 - FINAL VERIFICATION SUMMARY
+Date: December 14, 2026
+Project: Digital Permit Request System
+Student: John Loyd A. Solomon
+Course: PFEBSIT 002 - Integrative Programming and Technologies 2
+
+BACKEND
+npm test:
+Exit code: 0
+Tests passed: 46
+Tests failed: 0
+
+npm run check:
+Exit code: 0
+
+FLUTTER
+Dependency: material_ui ^1.13.0
+flutter pub get: Exit code 0
+flutter analyze: Exit code 0 - No issues found
+flutter test: Exit code 0 - 2 tests passed
+flutter build web: Exit code 0 - Built build\web
+
+ENVIRONMENT
+Node.js: v24.19.0
+npm: 11.17.0
+Flutter: 3.50.3 stable
+
+BUILD NOTE
+The Web build output included an informational Wasm dry-run message.
+The standard Flutter Web build completed successfully.
+A separate production Wasm build was not recorded.
+
+TRACEABILITY
+Backend/API test cases mapped: 46
+Flutter test cases mapped: 2
+Total listed test cases: 48
+
+LIMITATIONS
+- Results represent local development verification.
+- No production deployment test is claimed.
+- No HTTPS deployment test is claimed.
+- No user acceptance test approval is claimed.
+- Genuine screenshot evidence must be captured and saved separately.
+
+FINAL RESULT
+All recorded backend and Flutter verification checks passed.

@@ -1,0 +1,4 @@
+00:00 +0: loading C:/Digital_Permit_Request_System/frontend/test/api_error_test.dart
+00:00 +0: C:/Digital_Permit_Request_System/frontend/test/api_error_test.dart: messageFor maps API exceptions to user-facing messages
+00:01 +1: C:/Digital_Permit_Request_System/frontend/test/widget_test.dart: login screen displays system title
+00:01 +2: All tests passed!

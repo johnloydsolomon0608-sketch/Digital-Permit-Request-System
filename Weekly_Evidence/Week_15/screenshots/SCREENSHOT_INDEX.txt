@@ -1,0 +1,32 @@
+﻿WEEK 15 SCREENSHOT EVIDENCE INDEX
+Project: Digital Permit Request System
+Student: John Loyd A. Solomon
+Date: December 14, 2026
+
+W15-E01 - Backend API Regression
+W15-E01_Backend_API_Regression.png
+Demonstrates 46 backend tests passed and zero failures.
+
+W15-E02 - Backend Validation and Security
+W15-E02_Backend_Validation_Security_Part1.png
+W15-E02_Backend_Validation_Security_Part2.png
+W15-E02_Backend_Validation_Security_Part3.png
+Demonstrates token validation, date validation, authorization,
+safe logging and login rate limiting.
+
+W15-E03 - Flutter Tests
+W15-E03_Flutter_Widget_Tests.png
+Demonstrates two passing Flutter tests.
+
+W15-E04 - Flutter Analyze and Web Build
+W15-E04_Flutter_Analyze_Web_Build.png
+Demonstrates successful analysis and Flutter Web build.
+
+W15-E05 - Requirements Traceability
+W15-E05_Traceability_Coverage_Part1.png
+W15-E05_Traceability_Coverage_Part2.png
+W15-E05_Traceability_Sample_Test_Cases.png
+Demonstrates requirement coverage and sample test cases.
+
+Total screenshot files: 9
+Total evidence groups: 5

@@ -1,0 +1,11 @@
+﻿WEEK 15 - REGRESSION TEST EXECUTION
+Date: December 14, 2026 06:57:14
+
+Backend npm test exit code: -1
+Backend npm run check exit code: -1
+Flutter analyze exit code: 1
+Flutter test exit code: 0
+Flutter Web build exit code: 0
+
+Detailed outputs are saved in the Test_Results folder.
+Exit codes are recorded as observed; review individual reports before marking results.
