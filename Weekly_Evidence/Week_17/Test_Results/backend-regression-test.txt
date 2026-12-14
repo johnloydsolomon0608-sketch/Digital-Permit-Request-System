@@ -1,0 +1,359 @@
+﻿
+> digital-permit-request-api@1.0.0 test
+> node --test --test-reporter=tap
+
+TAP version 13
+# {"level":"info","event":"http_request","method":"GET","path":"/health","status":200,"responseTimeMs":4}
+# Subtest: GET /health returns ok
+ok 1 - GET /health returns ok
+  ---
+  duration_ms: 56.531
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":401,"responseTimeMs":85}
+# Subtest: login with wrong password returns 401
+ok 2 - login with wrong password returns 401
+  ---
+  duration_ms: 106.3166
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":400,"responseTimeMs":1}
+# Subtest: login with missing fields returns 400
+ok 3 - login with missing fields returns 400
+  ---
+  duration_ms: 7.5259
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":400,"responseTimeMs":0}
+# Subtest: login with malformed email returns 400
+ok 4 - login with malformed email returns 400
+  ---
+  duration_ms: 6.3649
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"GET","path":"/api/permits","status":401,"responseTimeMs":1}
+# Subtest: protected permit list requires authentication
+ok 5 - protected permit list requires authentication
+  ---
+  duration_ms: 6.5857
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"GET","path":"/api/permits","status":401,"responseTimeMs":1}
+# Subtest: invalid token returns 401
+ok 6 - invalid token returns 401
+  ---
+  duration_ms: 5.8271
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"GET","path":"/api/permits","status":401,"responseTimeMs":3}
+# Subtest: expired token returns 401
+ok 7 - expired token returns 401
+  ---
+  duration_ms: 10.9009
+  type: 'test'
+  ...
+# Subtest: request and error logs omit query strings and authorization secrets
+ok 8 - request and error logs omit query strings and authorization secrets
+  ---
+  duration_ms: 8.9195
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":200,"responseTimeMs":83}
+# {"level":"info","event":"http_request","method":"GET","path":"/api/auth/me","status":200,"responseTimeMs":1}
+# Subtest: login as student and fetch current user
+ok 9 - login as student and fetch current user
+  ---
+  duration_ms: 96.4589
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/permits","status":400,"responseTimeMs":1}
+# Subtest: submit with missing purpose returns 400
+ok 10 - submit with missing purpose returns 400
+  ---
+  duration_ms: 8.6241
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/permits","status":400,"responseTimeMs":2}
+# Subtest: submit with end date before start date returns 400
+ok 11 - submit with end date before start date returns 400
+  ---
+  duration_ms: 5.8041
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/permits","status":400,"responseTimeMs":1}
+# {"level":"info","event":"http_request","method":"POST","path":"/api/permits","status":400,"responseTimeMs":1}
+# Subtest: submit with malformed date returns 400
+    # Subtest: submit with impossible calendar date returns 400
+    ok 1 - submit with impossible calendar date returns 400
+      ---
+      duration_ms: 5.3176
+      type: 'test'
+      ...
+    1..1
+ok 12 - submit with malformed date returns 400
+  ---
+  duration_ms: 11.378
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/permits","status":400,"responseTimeMs":1}
+# Subtest: submit with non-array requirements returns 400
+ok 13 - submit with non-array requirements returns 400
+  ---
+  duration_ms: 6.5008
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/permits","status":201,"responseTimeMs":2}
+# Subtest: requester submits a valid permit
+ok 14 - requester submits a valid permit
+  ---
+  duration_ms: 7.0596
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":200,"responseTimeMs":91}
+# {"level":"info","event":"http_request","method":"POST","path":"/api/permits","status":403,"responseTimeMs":1}
+# Subtest: approver cannot submit a permit (role check)
+ok 15 - approver cannot submit a permit (role check)
+  ---
+  duration_ms: 101.1747
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"GET","path":"/api/permits","status":200,"responseTimeMs":1}
+# Subtest: requester sees only own permits
+ok 16 - requester sees only own permits
+  ---
+  duration_ms: 5.989
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"GET","path":"/api/permits/abc","status":400,"responseTimeMs":1}
+# Subtest: invalid permit id returns 400
+ok 17 - invalid permit id returns 400
+  ---
+  duration_ms: 5.8434
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":200,"responseTimeMs":81}
+# {"level":"info","event":"http_request","method":"POST","path":"/api/permits","status":201,"responseTimeMs":0}
+# {"level":"info","event":"http_request","method":"GET","path":"/api/permits/2","status":403,"responseTimeMs":0}
+# {"level":"info","event":"http_request","method":"GET","path":"/api/permits/1","status":200,"responseTimeMs":1}
+# Subtest: requester cannot read another requester permit
+ok 18 - requester cannot read another requester permit
+  ---
+  duration_ms: 94.0895
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":200,"responseTimeMs":79}
+# {"level":"info","event":"http_request","method":"POST","path":"/api/permits/1/review","status":400,"responseTimeMs":1}
+# Subtest: review with unsupported decision returns 400
+ok 19 - review with unsupported decision returns 400
+  ---
+  duration_ms: 86.1061
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/permits/1/review","status":400,"responseTimeMs":1}
+# Subtest: revision decision without notes returns 400
+ok 20 - revision decision without notes returns 400
+  ---
+  duration_ms: 3.8576
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/permits/1/review","status":200,"responseTimeMs":1}
+# Subtest: reviewer requests revision
+ok 21 - reviewer requests revision
+  ---
+  duration_ms: 4.2999
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"PATCH","path":"/api/permits/1/resubmit","status":400,"responseTimeMs":1}
+# Subtest: resubmit without purpose returns 400
+ok 22 - resubmit without purpose returns 400
+  ---
+  duration_ms: 3.7041
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"PATCH","path":"/api/permits/1/resubmit","status":200,"responseTimeMs":1}
+# Subtest: requester resubmits after Revision Required
+ok 23 - requester resubmits after Revision Required
+  ---
+  duration_ms: 3.3939
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"PATCH","path":"/api/permits/1/resubmit","status":409,"responseTimeMs":1}
+# Subtest: resubmit when not awaiting revision returns 409
+ok 24 - resubmit when not awaiting revision returns 409
+  ---
+  duration_ms: 5.4446
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/permits/1/review","status":200,"responseTimeMs":0}
+# Subtest: reviewer clears the resubmitted request
+ok 25 - reviewer clears the resubmitted request
+  ---
+  duration_ms: 4.3225
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/permits/1/review","status":409,"responseTimeMs":1}
+# Subtest: reviewing a request that is no longer Submitted returns 409
+ok 26 - reviewing a request that is no longer Submitted returns 409
+  ---
+  duration_ms: 4.349
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/permits/1/issue","status":200,"responseTimeMs":1}
+# Subtest: approver issues a cleared request
+ok 27 - approver issues a cleared request
+  ---
+  duration_ms: 3.649
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/permits/1/issue","status":409,"responseTimeMs":1}
+# Subtest: issuing again returns 409
+ok 28 - issuing again returns 409
+  ---
+  duration_ms: 3.2111
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":200,"responseTimeMs":76}
+# {"level":"info","event":"http_request","method":"PATCH","path":"/api/permits/1/use-status","status":400,"responseTimeMs":1}
+# {"level":"info","event":"http_request","method":"PATCH","path":"/api/permits/1/use-status","status":200,"responseTimeMs":1}
+# Subtest: inspector updates use status on an issued permit
+ok 29 - inspector updates use status on an issued permit
+  ---
+  duration_ms: 84.0949
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"PATCH","path":"/api/permits/2/use-status","status":409,"responseTimeMs":1}
+# Subtest: use status on a non-issued permit returns 409
+ok 30 - use status on a non-issued permit returns 409
+  ---
+  duration_ms: 4.1857
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"GET","path":"/api/notifications","status":200,"responseTimeMs":0}
+# Subtest: requester notifications are scoped to the requester
+ok 31 - requester notifications are scoped to the requester
+  ---
+  duration_ms: 3.4789
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"GET","path":"/api/notifications","status":200,"responseTimeMs":1}
+# Subtest: reviewer notifications are scoped to the reviewer
+ok 32 - reviewer notifications are scoped to the reviewer
+  ---
+  duration_ms: 4.0384
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"GET","path":"/api/audit-logs","status":403,"responseTimeMs":1}
+# Subtest: requester cannot access audit logs
+ok 33 - requester cannot access audit logs
+  ---
+  duration_ms: 3.1167
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"GET","path":"/api/audit-logs","status":200,"responseTimeMs":1}
+# {"level":"info","event":"notification_delivery_skipped","reason":"No delivery adapter is configured."}
+# {"level":"info","event":"notification_delivered","notificationId":13,"attempt":1}
+# {"level":"error","event":"notification_delivery_failure","notificationId":14,"attempt":1,"resultingStatus":"Retry Scheduled","permanent":false}
+# {"level":"info","event":"notification_delivered","notificationId":14,"attempt":2}
+# {"level":"error","event":"notification_delivery_failure","notificationId":15,"attempt":1,"resultingStatus":"Manual Review","permanent":true}
+# {"level":"error","event":"notification_delivery_failure","notificationId":16,"attempt":1,"resultingStatus":"Retry Scheduled","permanent":false}
+# {"level":"error","event":"notification_delivery_failure","notificationId":16,"attempt":2,"resultingStatus":"Retry Scheduled","permanent":false}
+# {"level":"error","event":"notification_delivery_failure","notificationId":16,"attempt":3,"resultingStatus":"Manual Review","permanent":false}
+# Subtest: admin can access audit logs
+ok 34 - admin can access audit logs
+  ---
+  duration_ms: 4.1289
+  type: 'test'
+  ...
+# Subtest: scheduled expiration transitions overdue issued permits
+ok 35 - scheduled expiration transitions overdue issued permits
+  ---
+  duration_ms: 1.7696
+  type: 'test'
+  ...
+# Subtest: scheduled scan creates reminders with correct remaining days
+ok 36 - scheduled scan creates reminders with correct remaining days
+  ---
+  duration_ms: 2.3377
+  type: 'test'
+  ...
+# Subtest: notification stays queued when no delivery provider is configured
+ok 37 - notification stays queued when no delivery provider is configured
+  ---
+  duration_ms: 0.5459
+  type: 'test'
+  ...
+# Subtest: notification is marked Delivered after successful delivery
+ok 38 - notification is marked Delivered after successful delivery
+  ---
+  duration_ms: 0.9309
+  type: 'test'
+  ...
+# Subtest: transient failure is retried and can later succeed
+ok 39 - transient failure is retried and can later succeed
+  ---
+  duration_ms: 1.6061
+  type: 'test'
+  ...
+# Subtest: permanent delivery failure is routed to Manual Review
+ok 40 - permanent delivery failure is routed to Manual Review
+  ---
+  duration_ms: 0.6285
+  type: 'test'
+  ...
+# Subtest: notification moves to Manual Review after three failed attempts
+ok 41 - notification moves to Manual Review after three failed attempts
+  ---
+  duration_ms: 1.4233
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"GET","path":"/api/admin/notifications/manual-review","status":403,"responseTimeMs":0}
+# {"level":"info","event":"http_request","method":"GET","path":"/api/admin/notifications/manual-review","status":403,"responseTimeMs":1}
+# {"level":"info","event":"http_request","method":"GET","path":"/api/admin/notifications/manual-review","status":200,"responseTimeMs":1}
+# Subtest: only admin can view the Manual Review notification queue
+ok 42 - only admin can view the Manual Review notification queue
+  ---
+  duration_ms: 10.5533
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/admin/notifications/18/retry","status":200,"responseTimeMs":1}
+# Subtest: admin can manually retry a notification in Manual Review
+ok 43 - admin can manually retry a notification in Manual Review
+  ---
+  duration_ms: 4.0828
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/admin/notifications/abc/retry","status":400,"responseTimeMs":1}
+# {"level":"info","event":"http_request","method":"POST","path":"/api/admin/notifications/999999/retry","status":404,"responseTimeMs":0}
+# {"level":"info","event":"http_request","method":"POST","path":"/api/admin/notifications/19/retry","status":409,"responseTimeMs":0}
+# Subtest: manual retry rejects invalid ids, missing notifications and non-review status
+ok 44 - manual retry rejects invalid ids, missing notifications and non-review status
+  ---
+  duration_ms: 8.9394
+  type: 'test'
+  ...
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":400,"responseTimeMs":5}
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":400,"responseTimeMs":1}
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":400,"responseTimeMs":1}
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":400,"responseTimeMs":0}
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":400,"responseTimeMs":0}
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":400,"responseTimeMs":0}
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":400,"responseTimeMs":1}
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":400,"responseTimeMs":1}
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":400,"responseTimeMs":0}
+# {"level":"info","event":"http_request","method":"POST","path":"/api/auth/login","status":400,"responseTimeMs":1}
+# {"level":"info","event":"http_request","method":"POST","path":"/","status":429,"responseTimeMs":1}
+# Subtest: login rate limit returns 429 after 10 requests in the window
+ok 45 - login rate limit returns 429 after 10 requests in the window
+  ---
+  duration_ms: 97.3274
+  type: 'test'
+  ...
+1..45
+# tests 46
+# suites 0
+# pass 46
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1804.1439
